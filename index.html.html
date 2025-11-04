@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>一份送给小钰的🎁</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            overflow: hidden;
+            height: 100vh;
+            background: #f8f9fa;
+            font-family: '微软雅黑', sans-serif;
+        }
+        /* 控制按钮 */
+        .control {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9999;
+            display: flex;
+            gap: 10px;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        #start { background: #2196F3; }
+        #stop { background: #f44336; display: none; }
+        #clear { background: #4CAF50; }
+        /* 弹窗样式 */
+        .tip {
+            position: absolute;
+            width: 250px;
+            height: 50px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            cursor: move;
+            animation: pop 0.3s ease;
+        }
+        @keyframes pop {
+            0% { opacity: 0; transform: scale(0.9); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        /* 全屏按钮 */
+        #fullscreen {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: none;
+            background: #ff9800;
+            color: white;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="control">
+        <button class="btn" id="start">启动弹窗</button>
+        <button class="btn" id="stop">停止生成</button>
+        <button class="btn" id="clear">清空弹窗</button>
+    </div>
+    <button id="fullscreen">⛶</button>
+    <div id="container"></div>
+
+    <script>
+        // 核心元素
+        const container = document.getElementById('container');
+        const startBtn = document.getElementById('start');
+        const stopBtn = document.getElementById('stop');
+        const clearBtn = document.getElementById('clear');
+        const fullscreenBtn = document.getElementById('fullscreen');
+        
+        // 提示文字和颜色（沿用原Python配置）
+        const tips = [
+            '多喝水哦~钰', '保持微笑呀，钰', '钰每天要元气满满', '幸运降临钰',
+            '钰记得吃水果', '天天开心，钰', '钰要好好爱自己', '我好想你，钰',
+            '钰梦想成真', '期待下一次见面，钰', '钰财运连连', '钰顺顺利利',
+            '好好休息，钰', '愿钰所有烦恼消失', '别熬夜，钰', '今天过得开心嘛钰',
+            '天冷了钰，多穿衣服', '早点睡，钰', '钰的烦恼全走开', '钰要照顾好自己', '我爱你，钰'
+        ];
+        const colors = [
+            'lightpink', 'skyblue', 'lightgreen', 'lavender',
+            'lightyellow', 'plum', 'coral', 'bisque', 'aquamarine'
+        ];
+        
+        let timer = null;
+        let isRunning = false;
+
+        // 创建单个弹窗
+        function createTip() {
+            const tip = document.createElement('div');
+            tip.className = 'tip';
+            // 随机文字和颜色
+            tip.innerText = tips[Math.floor(Math.random() * tips.length)];
+            tip.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+            // 随机位置（确保在屏幕内）
+            const x = Math.random() * (window.innerWidth - 250);
+            const y = Math.random() * (window.innerHeight - 50);
+            tip.style.left = x + 'px';
+            tip.style.top = y + 'px';
+            // 添加到页面
+            container.appendChild(tip);
+            // 拖动功能
+            dragTip(tip);
+            // 【修改1：删除自动消失定时器，弹窗永久保留】
+            // 原代码：setTimeout(() => tip.remove(), 30000);
+        }
+
+        // 弹窗拖动功能
+        function dragTip(tip) {
+            let isDrag = false;
+            let startX, startY;
+            tip.onmousedown = (e) => {
+                isDrag = true;
+                startX = e.clientX - tip.offsetLeft;
+                startY = e.clientY - tip.offsetTop;
+                tip.style.zIndex = 1000;
+            };
+            document.onmousemove = (e) => {
+                if (!isDrag) return;
+                const x = e.clientX - startX;
+                const y = e.clientY - startY;
+                // 限制拖动范围
+                tip.style.left = Math.max(0, Math.min(x, window.innerWidth - 250)) + 'px';
+                tip.style.top = Math.max(0, Math.min(y, window.innerHeight - 50)) + 'px';
+            };
+            document.onmouseup = () => {
+                if (isDrag) {
+                    tip.style.zIndex = 1;
+                    isDrag = false;
+                }
+            };
+        }
+
+        // 启动生成
+        function start() {
+            if (isRunning) return;
+            isRunning = true;
+            startBtn.style.display = 'none';
+            stopBtn.style.display = 'inline-block';
+            // 【修改2：生成间隔改为0.05秒（50毫秒），实现0.05s/弹窗】
+            timer = setInterval(createTip, 50); // 原500改为50
+            // 初始生成10个
+            for (let i = 0; i < 10; i++) {
+                setTimeout(createTip, i * 100);
+            }
+        }
+
+        // 停止生成
+        function stop() {
+            isRunning = false;
+            startBtn.style.display = 'inline-block';
+            stopBtn.style.display = 'none';
+            clearInterval(timer);
+        }
+
+        // 清空所有弹窗
+        function clearAll() {
+            container.innerHTML = '';
+        }
+
+        // 全屏切换
+        function toggleFull() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        // 绑定事件
+        startBtn.onclick = start;
+        stopBtn.onclick = stop;
+        clearBtn.onclick = clearAll;
+        fullscreenBtn.onclick = toggleFull;
+
+        // 快捷键：ESC退出全屏，Ctrl+Q停止
+        document.onkeydown = (e) => {
+            if (e.key === 'Escape' && document.fullscreenElement) toggleFull();
+            if (e.ctrlKey && e.key === 'q') stop();
+        };
+    </script>
+</body>
+</html>
